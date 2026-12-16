@@ -1,0 +1,9 @@
+{
+  "leyyo.error.sentry.SentryConfig": "2.0.0",
+  "leyyo.error.sentry.SentryConfig.dsn": "2.0.0",
+  "leyyo.error.sentry.SentryConfig.environment": "2.0.0",
+  "leyyo.error.sentry.SentryConfig.environment#SENTRY_ENVIRONMENT": "2.0.0",
+  "leyyo.error.sentry.SentryConfig.insecure": "2.0.0",
+  "leyyo.error.sentry.SentryConfig.release": "2.0.0",
+  "leyyo.error.sentry.SentryConfig.release#SENTRY_RELEASE": "2.0.0"
+}

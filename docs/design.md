@@ -1,0 +1,68 @@
+# Design
+
+Error reporting of the Leyyo platform: the errors of the calls a service answers go, masked and
+with the call's context, to an outside error tracker (Sentry first) or to an error server of the
+platform. Not the error classes: those are in `@leyyo/core`. Decided 2026-12-16.
+
+## Packages
+
+| Folder              | Package               | What it has                                                         |
+| ------------------- | --------------------- | ------------------------------------------------------------------- |
+| `workspaces/base`   | `@leyyo/error`        | `errorReports`, `ErrorReportTarget`, `ErrorReportHost`              |
+| `workspaces/sentry` | `@leyyo/error-sentry` | `SentryTarget`, `SentryHost`, `SentryConfig` (`@sentry/node`, lazy) |
+
+The next drivers (Rollbar, Bugsnag, Honeybadger, Airbrake, Raygun, AppSignal, Elastic APM, Azure
+Application Insights, Google Cloud Error Reporting, Exceptionless) are `error-1` to `error-10` of
+`docs/todo.md` in leyyo/common-mono; each waits for an account.
+
+## Decisions
+
+1. **A repository of its own.** There are many error trackers, each with its own SDK and its own
+   keys; like the e-mail and SMS senders they are drivers on one base, in a monorepo of their own,
+   so an application installs only the driver it uses and leyyo/app-mono carries no tracker SDK.
+   The packages first lived in leyyo/app-mono as `@leyyo/app-error-reports` and `@leyyo/app-sentry`
+   and moved here before their first release, without re-exports left behind.
+2. **The hub area stays in `@leyyo/app-hub`.** The channel `error-reports.rules-changed` and the
+   rules asked at start (`error-reports.rules`) are an area of the hub like the logger levels,
+   the watched errors and the config values: one place for the hub's channels, their signing
+   keys, the audit and `HUB_*` keys. The area knows only a `setRules(rules, change)` target
+   (`ErrorReportRulesTarget`), so `@leyyo/app-hub` does not depend on this repository and this
+   repository does not depend on the hub; the application joins them with
+   `hubAreas.errorReports(errorReports)`.
+3. **Mandatory errors.** Every error a call is answered with 5xx and every developer error (or one
+   that wraps it) is reported, whatever the rules say: those are faults of the service, not of its
+   callers, and a rule that silences them would hide outages. There is no key to switch it off.
+4. **The other errors by FQN.** A 4xx is reported only when the rules choose its name:
+   `ERROR_INCLUDE` / `ERROR_EXCLUDE`, or the lists of the hub, which replace them until the next
+   change (a change without lists goes back to the configured ones). A name is an FQN, a prefix
+   ending with `.*`, or `*`; the most specific one decides (the name itself, the longest prefix,
+   then `*`), as for the logger levels (one matcher for both: `nameMatcher` of `@leyyo/core`), and
+   an exclusion wins a tie.
+5. **A replaceable target.** `ErrorReportTarget` (`name`, `send`, `flush`, `close`) takes a masked
+   `ErrorReport`: the FQN, the message filled with the masked params, the params masked as a log
+   line masks them, the frames of the stack, the status, the call's context (correlation id,
+   trace and span, the call fields under their OpenTelemetry names) and the service, version, pod
+   and environment. Sentry is the first target; an error server of the platform implements the
+   same interface and gets the same reports, with no change to the services.
+6. **Where errors are taken.** `errorReports` is a listener of `errorReportHook` of `@leyyo/core`
+   (common-1961, 2026-12-16), which hands over every error that ends a handler call wherever it
+   was thrown (an enricher, a check, the input pipeline, any app-wide interceptor, the handler, a
+   failing `complete`), an uncaught exception, an unhandled rejection and a failed start. It
+   replaced the app-wide interceptor `ErrorReportCapture`, which saw only what ran inside it; the
+   hook takes many listeners, unlike the single-listener seams of the core (the error watcher of
+   the hub, the developer to-dos, the tracer), which stay with their packages. An error a mapper
+   changed is reported as thrown, with the status of the answer and the answered error's FQN
+   (`answeredAs`): the thrown error's class and stack say what went wrong, the status says whose
+   fault it was.
+7. **Bounded.** One error goes once (also when an error made from it ends the call); a pod sends at
+   most `ERROR_MAX_PER_SECOND` reports a second and counts the dropped ones in one warning; the
+   stop flushes once, within `ERROR_FLUSH_TIMEOUT_MS` and the hook's own time; before the process
+   ends on a fatal error the core waits for the target's `flush` beside the log writer's.
+8. **Keys.** The prefix is the area, `ERROR` (`ERROR_INCLUDE`, `ERROR_EXCLUDE`,
+   `ERROR_MAX_PER_SECOND`, `ERROR_FLUSH_TIMEOUT_MS`); a driver adds its name, `ERROR_SENTRY_*`,
+   like `BROKER_KAFKA_*`. The SDK's own names may be aliases (`SENTRY_ENVIRONMENT`,
+   `SENTRY_RELEASE`), never for a secret: the DSN is `ERROR_SENTRY_DSN` only. `ERRORS_*` of
+   `@leyyo/core` is another section (the error texts and stacks), not this one.
+9. **The SDK stays small.** `@sentry/node` is a dependency of the Sentry driver only and is loaded
+   with `await import` on the first start with a DSN. The client is made without integrations and
+   without a global `Sentry.init`: it instruments no library and adds no process handlers.

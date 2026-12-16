@@ -1,0 +1,7 @@
+{
+  "leyyo.error.ErrorReportsConfig": "2.0.0",
+  "leyyo.error.ErrorReportsConfig.exclude": "2.0.0",
+  "leyyo.error.ErrorReportsConfig.flushTimeoutMs": "2.0.0",
+  "leyyo.error.ErrorReportsConfig.include": "2.0.0",
+  "leyyo.error.ErrorReportsConfig.maxPerSecond": "2.0.0"
+}
