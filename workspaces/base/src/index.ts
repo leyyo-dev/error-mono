@@ -9,3 +9,4 @@ export {
   type ErrorReportRulesChange,
   type ErrorReports,
 } from './error-reports.ts';
+export { stackFrames, type StackFrame, type StackFrames } from './stack-frames.ts';

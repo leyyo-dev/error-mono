@@ -45,7 +45,8 @@ environment (error-t18).
 
 ## Setup
 
-A target's host does it: `SentryHost` of `@leyyo/error-sentry` extends `ErrorReportHost`. For a
+A target's host does it: `SentryHost` of `@leyyo/error-sentry` and `ElasticHost` of
+`@leyyo/error-elastic` extend `ErrorReportHost`. For a
 target of its own:
 
 ```ts
@@ -117,6 +118,15 @@ With `HUB_ERROR_REPORTS_CAN_SET_RULES=true` the central application sends
 configured ones until the next change, a change without lists goes back to them, and the pod asks
 `error-reports.rules` at start (error-t19; the hub's side: app-t216 of `@leyyo/app-hub`). The change is audited before it applies, like
 every area of the hub. The mandatory errors stay reported whatever the rules say.
+
+## The frames of a stack
+
+`stackFrames.parse(report.stack)` reads the `    at ...` lines of a report into frames
+(`function`, `file`, `line`, `column`, and `isLibrary` for Node.js's own frames and those of
+`node_modules`), the innermost first, for a target whose tracker takes frames as fields (the
+Elastic driver); lines of another form are skipped (error-t29). A target that sends over HTTP
+gives its request a signal of its own: `HttpClient` of `@leyyo/http` takes the signal of the call
+it is made in otherwise, and the call whose error is reported has ended.
 
 ## Settings
 

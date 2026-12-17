@@ -6,14 +6,16 @@ platform. Not the error classes: those are in `@leyyo/core`. Decided 2026-12-16.
 
 ## Packages
 
-| Folder              | Package               | What it has                                                         |
-| ------------------- | --------------------- | ------------------------------------------------------------------- |
-| `workspaces/base`   | `@leyyo/error`        | `errorReports`, `ErrorReportTarget`, `ErrorReportHost`              |
-| `workspaces/sentry` | `@leyyo/error-sentry` | `SentryTarget`, `SentryHost`, `SentryConfig` (`@sentry/node`, lazy) |
+| Folder               | Package                | What it has                                                                         |
+| -------------------- | ---------------------- | ----------------------------------------------------------------------------------- |
+| `workspaces/base`    | `@leyyo/error`         | `errorReports`, `ErrorReportTarget`, `ErrorReportHost`                              |
+| `workspaces/sentry`  | `@leyyo/error-sentry`  | `SentryTarget`, `SentryHost`, `SentryConfig` (`@sentry/node`, lazy)                 |
+| `workspaces/elastic` | `@leyyo/error-elastic` | `ElasticTarget`, `ElasticHost`, `ElasticConfig` (the intake API over `@leyyo/http`) |
 
-The next drivers (Rollbar, Bugsnag, Honeybadger, Airbrake, Raygun, AppSignal, Elastic APM, Azure
-Application Insights, Google Cloud Error Reporting, Exceptionless) are `error-1` to `error-10` of
-`docs/todo.md` in leyyo/common-mono; each waits for an account.
+The next drivers (Rollbar, Bugsnag, Honeybadger, Airbrake, Raygun, AppSignal, Azure Application
+Insights, Google Cloud Error Reporting, Exceptionless) are `error-1` to `error-10` of `docs/todo.md`
+in leyyo/common-mono; most wait for an account, Airbrake (a local Errbit) and Exceptionless (its
+self-hosted image) do not.
 
 ## Decisions
 
@@ -66,3 +68,12 @@ Application Insights, Google Cloud Error Reporting, Exceptionless) are `error-1`
 9. **The SDK stays small.** `@sentry/node` is a dependency of the Sentry driver only and is loaded
    with `await import` on the first start with a DSN. The client is made without integrations and
    without a global `Sentry.init`: it instruments no library and adds no process handlers.
+10. **A tracker without a fitting SDK goes over its HTTP API** (error-7, 2026-12-18). An SDK that
+    starts itself globally (`elastic-apm-node` instruments the process, the libraries and the
+    calls) is not used; the driver sends the masked report to the tracker's API through
+    `HttpClient` of `@leyyo/http` (a peer dependency; the application attaches the provider), its
+    credentials in a `signer`, since they are the tracker's own scheme and not a token of the
+    platform. Each request has a signal of its own: without one `HttpClient` takes the signal of
+    the call it is made in, and the call whose error is reported has ended, so the request would
+    be canceled. The frames of the stack come from `stackFrames` of `@leyyo/error`, shared by such
+    drivers.

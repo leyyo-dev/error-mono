@@ -1,0 +1,10 @@
+{
+  "leyyo.error.elastic.ElasticConfig": "2.0.0",
+  "leyyo.error.elastic.ElasticConfig.apiKey": "2.0.0",
+  "leyyo.error.elastic.ElasticConfig.environment": "2.0.0",
+  "leyyo.error.elastic.ElasticConfig.environment#ELASTIC_APM_ENVIRONMENT": "2.0.0",
+  "leyyo.error.elastic.ElasticConfig.insecure": "2.0.0",
+  "leyyo.error.elastic.ElasticConfig.secretToken": "2.0.0",
+  "leyyo.error.elastic.ElasticConfig.serverUrl": "2.0.0",
+  "leyyo.error.elastic.ElasticConfig.serverUrl#ELASTIC_APM_SERVER_URL": "2.0.0"
+}
