@@ -46,7 +46,9 @@ strictness, no `any`, standard TC39 decorators, `@leyyo/core` imported first. FQ
   where it has no form. Never Vitest's `expect`.
 - Test runs are quiet: test workers write nothing to stdout (`vitest.setup.ts`).
 - A driver is tested through its SDK with a transport of the test that keeps what would be sent;
-  no test reaches the network.
+  no test reaches the network, except a test against a real server, which runs only when its
+  `<DRIVER>_*` keys are set (`testTool.envOf`) and is skipped otherwise: `@leyyo/error-elastic`
+  against the `ly-apm-server` and `ly-elasticsearch` containers of leyyo/docker-compose.
 
 ## Before committing
 

@@ -1,4 +1,5 @@
 import { afterEach, describe, test } from 'vitest';
+import { randomUUID } from 'node:crypto';
 import { strict as assert } from 'node:assert';
 import {
   BaseError,
@@ -281,3 +282,83 @@ describe('the errors of Elastic APM', () => {
     assert.equal(errorReports.report(new BaseError('Database is gone', { $status: 503 })), false);
   });
 });
+
+// Runs against a real APM Server when ERROR_ELASTIC_SERVER_URL is set (with
+// ERROR_ELASTIC_SECRET_TOKEN or ERROR_ELASTIC_API_KEY when it asks for one) and reads the error
+// back from the Elasticsearch behind it, ERROR_ELASTIC_ELASTICSEARCH_URL (a key of the tests
+// only); skipped otherwise. The ly-apm-server and ly-elasticsearch containers of
+// leyyo/docker-compose give both.
+const live = testTool.envOf('ERROR_ELASTIC');
+const liveUrl = live['serverUrl'];
+const liveSearchUrl = live['elasticsearchUrl'];
+
+/** The documents of the APM errors whose message holds `marker`, once Elasticsearch has them. */
+async function liveErrorsOf(marker: string): Promise<Record<string, unknown>[]> {
+  const until = Date.now() + 30_000;
+  for (;;) {
+    const response = await fetch(
+      `${liveSearchUrl ?? ''}/logs-apm.error-*/_search?ignore_unavailable=true`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ query: { match: { 'error.exception.message': marker } } }),
+      },
+    );
+    assert.equal(response.status, 200, await response.clone().text());
+    const found = (await response.json()) as {
+      hits: { hits: { _source: Record<string, unknown> }[] };
+    };
+    if (found.hits.hits.length > 0 || Date.now() > until) {
+      return found.hits.hits.map((h) => h._source);
+    }
+    await new Promise((resolve) => setTimeout(resolve, 500));
+  }
+}
+
+describe.skipIf(liveUrl === undefined || liveSearchUrl === undefined)(
+  'a real APM Server',
+  { timeout: 60_000 },
+  () => {
+    test('[error-t39] a reported error is taken by the APM Server and lands, masked, in Elasticsearch', async () => {
+      if (provider.find(FetchProvider) === undefined) {
+        FetchProvider.create().client({ timeoutMs: 10_000 }).attach();
+      }
+      config.load({
+        sources: [
+          testTool.source({
+            ...Object.fromEntries(
+              Object.entries(process.env).filter(([k]) => k.startsWith('ERROR_ELASTIC_')),
+            ),
+            DEPLOY_ENV: 'staging',
+          }),
+        ],
+      });
+      host = new ElasticHost();
+      host.open(host.optionsOf(liveUrl ?? ''));
+      const marker = randomUUID().replaceAll('-', '');
+      const error = new BaseError('Ledger {{ledgerId}} sync failed with {{token}}', {
+        ledgerId: marker,
+        token: 'tok-99812',
+        $status: 503,
+      });
+      assert.equal(errorReports.report(error, 503), true);
+      await flushed();
+      const [document, ...others] = await liveErrorsOf(marker);
+      assert.equal(others.length, 0);
+      testMatch.like(document, {
+        data_stream: { type: 'logs', dataset: 'apm.error' },
+        service: { environment: 'staging', language: { name: 'javascript' } },
+        agent: { name: 'leyyo' },
+        error: {
+          exception: [{ type: 'leyyo.core.BaseError', handled: true }],
+          custom: { params: { ledgerId: marker, token: '[Redacted]' } },
+        },
+        labels: { level: 'error' },
+        numeric_labels: { error_status: 503 },
+      });
+      const text = JSON.stringify(document);
+      assert.equal(text.includes('tok-99812'), false, text);
+      assert.ok(text.includes('[Redacted]'), text);
+    });
+  },
+);

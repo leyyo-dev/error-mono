@@ -92,6 +92,23 @@ off loopback is refused at start (`leyyo.core.transport.refused`, error-t31).
 ## Tests
 
 A fake APM Server on a local HTTP server (`vitestKit.useHttpServer` of `@leyyo/test`) keeps the
-requests and answers `202`; the fetch provider of `@leyyo/http-fetch` reaches it. No test reaches
-the network. A run against a real APM Server and Elasticsearch from their official Docker images
-waits for their entries in the ly-* containers of leyyo/docker-compose.
+requests and answers `202`; the fetch provider of `@leyyo/http-fetch` reaches it.
+
+One test runs against a real APM Server when `ERROR_ELASTIC_SERVER_URL` and
+`ERROR_ELASTIC_ELASTICSEARCH_URL` (a key of the tests only) are set, and is skipped otherwise: it
+reports an error and reads it back from the `logs-apm.error-*` data stream of the Elasticsearch
+behind the server, masked (error-t39). The `ly-apm-server` and `ly-elasticsearch` containers of
+leyyo/docker-compose give both:
+
+```bash
+docker compose -f test-containers/compose.yaml --profile elasticsearch --profile apm-server up -d
+```
+
+```dotenv
+ERROR_ELASTIC_SERVER_URL=http://127.0.0.1:38200
+ERROR_ELASTIC_SECRET_TOKEN=Foobar123!!
+ERROR_ELASTIC_ELASTICSEARCH_URL=http://127.0.0.1:39201
+```
+
+The APM Server turns the tags into `labels` (texts) and `numeric_labels` (numbers, such as
+`error_status`), and `context.custom` into `error.custom`.
