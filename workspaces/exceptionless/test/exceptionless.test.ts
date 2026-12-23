@@ -302,15 +302,16 @@ describe('the events of Exceptionless', () => {
   });
 });
 
-// Runs against a real Exceptionless server when ERROR_EXCEPTIONLESS_SERVER_URL and
-// ERROR_EXCEPTIONLESS_API_KEY are set, and reads the event back through the API of the server as
-// one of its users, ERROR_EXCEPTIONLESS_USER_EMAIL and ERROR_EXCEPTIONLESS_USER_PASSWORD (keys of
-// the tests only: the server gives a user a new token at every sign-in, so the catalog keeps the
-// sign-in and not a token); skipped otherwise. The ly-exceptionless container of
-// leyyo/docker-compose gives all four.
+// Runs against a real Exceptionless server when ERROR_EXCEPTIONLESS_SERVER_URL and the sign-in of
+// one of its users, ERROR_EXCEPTIONLESS_USER_EMAIL and ERROR_EXCEPTIONLESS_USER_PASSWORD, are set
+// (keys of the tests only); skipped otherwise. The server makes its keys and tokens itself and
+// makes new ones with a new data volume, so the tests keep neither: they sign in, read the API key
+// of the user's first project from the server (`liveKeyOf`) and read the event back as that user.
+// ERROR_EXCEPTIONLESS_API_KEY of the machine is not read here: a stale one would be refused (401)
+// and say nothing about the driver. The ly-exceptionless container of leyyo/docker-compose gives
+// the three keys.
 const live = testTool.envOf('ERROR_EXCEPTIONLESS');
 const liveUrl = live['serverUrl'];
-const liveKey = live['apiKey'];
 const liveEmail = live['userEmail'];
 const livePassword = live['userPassword'];
 
@@ -323,6 +324,23 @@ async function liveTokenOf(): Promise<string> {
   });
   assert.equal(response.status, 200, await response.clone().text());
   return String(((await response.json()) as { token?: unknown }).token);
+}
+
+/**
+ * The API key of the user's first project (its default client token), as the server gives it; a
+ * project without one gets it by this call.
+ */
+async function liveKeyOf(): Promise<string> {
+  const headers = { Authorization: `Bearer ${await liveTokenOf()}` };
+  const projects = await fetch(`${liveUrl ?? ''}/api/v2/projects`, { headers });
+  assert.equal(projects.status, 200, await projects.clone().text());
+  const [project] = (await projects.json()) as { id?: unknown }[];
+  assert.ok(project !== undefined, 'the user of the tests has no project: run the once-step');
+  const key = await fetch(`${liveUrl ?? ''}/api/v2/projects/${String(project.id)}/tokens/default`, {
+    headers,
+  });
+  assert.equal(key.status, 200, await key.clone().text());
+  return String(((await key.json()) as { id?: unknown }).id);
 }
 
 /**
@@ -346,73 +364,80 @@ async function liveEventsOf(marker: string, waitMs = 30_000): Promise<Record<str
   }
 }
 
-describe.skipIf(
-  liveUrl === undefined ||
-    liveKey === undefined ||
-    liveEmail === undefined ||
-    livePassword === undefined,
-)('a real Exceptionless server', { timeout: 60_000 }, () => {
-  vitestKit.useRealRun({
-    package: '@leyyo/error-exceptionless',
-    target: 'Exceptionless (exceptionless/app:latest)',
-    kind: 'container',
-  });
-  test('[error-t53] a reported error is taken by the server and shows, masked, as an error event', async () => {
-    config.load({
-      sources: [
-        testTool.source({
-          ...Object.fromEntries(
-            Object.entries(process.env).filter(([k]) => k.startsWith('ERROR_EXCEPTIONLESS_')),
-          ),
-          DEPLOY_ENV: 'staging',
-        }),
-      ],
+describe.skipIf(liveUrl === undefined || liveEmail === undefined || livePassword === undefined)(
+  'a real Exceptionless server',
+  { timeout: 60_000 },
+  () => {
+    vitestKit.useRealRun({
+      package: '@leyyo/error-exceptionless',
+      target: 'Exceptionless (exceptionless/app:latest)',
+      kind: 'container',
     });
-    host = new ExceptionlessHost();
-    await host.open(host.optionsOf(liveKey ?? ''));
-    const marker = randomUUID().replaceAll('-', '');
-    const error = new BaseError('Ledger {{ledgerId}} sync failed with {{token}}', {
-      ledgerId: marker,
-      token: 'tok-99812',
-      $status: 503,
+    test('[error-t53] a reported error is taken by the server and shows, masked, as an error event', async () => {
+      const key = await liveKeyOf();
+      config.load({
+        sources: [
+          testTool.source({
+            ...Object.fromEntries(
+              Object.entries(process.env).filter(([k]) => k.startsWith('ERROR_EXCEPTIONLESS_')),
+            ),
+            ERROR_EXCEPTIONLESS_API_KEY: key,
+            DEPLOY_ENV: 'staging',
+          }),
+        ],
+      });
+      host = new ExceptionlessHost();
+      await host.open(host.optionsOf(key));
+      const lines = logger.$testCapture();
+      const marker = randomUUID().replaceAll('-', '');
+      const error = new BaseError('Ledger {{ledgerId}} sync failed with {{token}}', {
+        ledgerId: marker,
+        token: 'tok-99812',
+        $status: 503,
+      });
+      assert.equal(errorReports.report(error, 503), true);
+      await flushed();
+      // Refused (a key the server does not know) is told apart from taken and not yet indexed.
+      testMatch.same(
+        lines.filter((l) => l.message === 'error reports were not taken by Exceptionless'),
+        [],
+      );
+      const [event, ...others] = await liveEventsOf(marker);
+      assert.equal(others.length, 0);
+      testMatch.like(event, {
+        type: 'error',
+        tags: ['staging'],
+        data: {
+          '@error': { type: 'leyyo.core.BaseError' },
+          '@level': 'error',
+          error_status: 503,
+          params: { ledgerId: marker, token: '[Redacted]' },
+        },
+      });
+      const text = JSON.stringify(event);
+      assert.equal(text.includes('tok-99812'), false, text);
+      assert.ok(text.includes('[Redacted]'), text);
     });
-    assert.equal(errorReports.report(error, 503), true);
-    await flushed();
-    const [event, ...others] = await liveEventsOf(marker);
-    assert.equal(others.length, 0);
-    testMatch.like(event, {
-      type: 'error',
-      tags: ['staging'],
-      data: {
-        '@error': { type: 'leyyo.core.BaseError' },
-        '@level': 'error',
-        error_status: 503,
-        params: { ledgerId: marker, token: '[Redacted]' },
-      },
-    });
-    const text = JSON.stringify(event);
-    assert.equal(text.includes('tok-99812'), false, text);
-    assert.ok(text.includes('[Redacted]'), text);
-  });
 
-  test('[error-t58] a key the server does not know is refused by it (401): logged, never thrown, and no event shows', async () => {
-    config.load({
-      sources: [testTool.source({ ERROR_EXCEPTIONLESS_SERVER_URL: liveUrl })],
+    test('[error-t58] a key the server does not know is refused by it (401): logged, never thrown, and no event shows', async () => {
+      config.load({
+        sources: [testTool.source({ ERROR_EXCEPTIONLESS_SERVER_URL: liveUrl })],
+      });
+      host = new ExceptionlessHost();
+      await host.open(host.optionsOf(`unknown-${randomUUID()}`));
+      const lines = logger.$testCapture();
+      const marker = randomUUID().replaceAll('-', '');
+      const error = new BaseError('Ledger {{ledgerId}} sync failed', {
+        ledgerId: marker,
+        $status: 503,
+      });
+      assert.equal(errorReports.report(error, 503), true);
+      await flushed();
+      const warning = lines.find(
+        (l) => l.message === 'error reports were not taken by Exceptionless',
+      );
+      testMatch.like(warning?.fields, { status: 401, count: 1 });
+      testMatch.same(await liveEventsOf(marker, 3000), []);
     });
-    host = new ExceptionlessHost();
-    await host.open(host.optionsOf(`unknown-${randomUUID()}`));
-    const lines = logger.$testCapture();
-    const marker = randomUUID().replaceAll('-', '');
-    const error = new BaseError('Ledger {{ledgerId}} sync failed', {
-      ledgerId: marker,
-      $status: 503,
-    });
-    assert.equal(errorReports.report(error, 503), true);
-    await flushed();
-    const warning = lines.find(
-      (l) => l.message === 'error reports were not taken by Exceptionless',
-    );
-    testMatch.like(warning?.fields, { status: 401, count: 1 });
-    testMatch.same(await liveEventsOf(marker, 3000), []);
-  });
-});
+  },
+);

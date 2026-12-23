@@ -101,3 +101,17 @@ each waits for an account.
     SDK drops its queue and waits. What was wrong were the read-back calls of the tests: Errbit
     takes a user's token as the `auth_token` parameter, not as an `X-Auth-Token` header, and the
     Exceptionless test now signs in (`/api/v2/auth/login`) instead of asking for a stored token.
+14. **The Exceptionless tests keep no key of the server** (error-68, 2026-12-23; decided by
+    Claude). The first recording run failed in error-t53: no event within 30 seconds. The event was
+    refused, not late: the server answered the batch with `401`, because
+    `ERROR_EXCEPTIONLESS_API_KEY` of the run was the placeholder text of the catalog's Env block
+    (59 characters; the server's keys have 40), not a key. With the project's key the same test
+    saw its event in under a second, on the Unlimited plan of a self-hosted server (no event
+    limit), so neither the driver nor the server's queue had a part in it. A key the server makes
+    itself, and makes anew with a new data volume, cannot stand in a catalog, as its tokens
+    cannot (decision 13): the tests now need only the server's address and the user's sign-in,
+    read the API key of the user's first project from the server
+    (`GET /api/v2/projects/{id}/tokens/default`) and do not read `ERROR_EXCEPTIONLESS_API_KEY`.
+    error-t53 also asserts that no batch was refused before it waits for the event, so a refusal
+    fails at once with its status instead of looking like a slow index. The driver is unchanged:
+    a refused batch is logged with its status and never thrown (error-t58).
