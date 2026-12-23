@@ -1,0 +1,28 @@
+{
+  "runs": [
+    {
+      "package": "@leyyo/error-airbrake",
+      "target": "Errbit (errbit/errbit:latest)",
+      "kind": "container",
+      "date": "2026-12-23",
+      "result": "pass",
+      "tests": 2
+    },
+    {
+      "package": "@leyyo/error-exceptionless",
+      "target": "Exceptionless (exceptionless/app:latest)",
+      "kind": "container",
+      "date": "2026-12-23",
+      "result": "fail",
+      "tests": 2
+    },
+    {
+      "package": "@leyyo/error-elastic",
+      "target": "Elastic APM Server 9.1.5 with Elasticsearch 9.1.5 (docker.elastic.co/apm/apm-server:9.1.5, elasticsearch:9.1.5)",
+      "kind": "container",
+      "date": "2026-12-23",
+      "result": "pass",
+      "tests": 1
+    }
+  ]
+}
