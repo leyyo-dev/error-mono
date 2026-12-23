@@ -99,7 +99,13 @@ error-t41).
 A fake notice API on a local HTTP server (`vitestKit.useHttpServer` of `@leyyo/test`) keeps the
 requests and answers `201`; the fetch provider of `@leyyo/http-fetch` reaches it.
 
-One test runs against a real Errbit when `ERROR_AIRBRAKE_HOST`, `ERROR_AIRBRAKE_PROJECT_ID`,
+Two tests run against a real Errbit when `ERROR_AIRBRAKE_HOST`, `ERROR_AIRBRAKE_PROJECT_ID`,
 `ERROR_AIRBRAKE_PROJECT_KEY` and `ERROR_AIRBRAKE_ERRBIT_TOKEN` (a key of the tests only: the token
-of an Errbit user, to read the problem back) are set, and is skipped otherwise (error-t46).
-leyyo/docker-compose has no Errbit container yet, so this test has not run against a server.
+of an Errbit user, to read the problem back) are set, and are skipped otherwise: a reported error
+shows, masked, as a problem of the app (error-t46), and a key Errbit does not know is refused with
+`422`, which is logged and never thrown (error-t57). The `ly-errbit` container of
+leyyo/docker-compose gives the four keys (its README, `errbit`); both passed against it on
+2026-12-23 (Errbit on Rails 8.1). What that run showed: Errbit takes the key from the
+`Authorization: Bearer ...` header, as the driver sends it, and keeps the notice as sent (the
+type, the message, the backtrace, the component, the host name, the params); the token of a user
+is taken as the `auth_token` parameter only, never as a header.

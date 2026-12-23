@@ -92,3 +92,12 @@ each waits for an account.
     after a refusal; a flush sends the queue at once, batch after batch. Its duplicate check is
     off (it holds a repeated error back for 30 seconds, which a flush could not send), and its
     requests get a time limit, which the SDK lacks.
+13. **Both were tried on real servers** (error-56, 2026-12-23): `ly-errbit` (Errbit on Rails 8.1)
+    and `ly-exceptionless` (Exceptionless 8.10.3) of leyyo/docker-compose. Neither driver had to
+    change. Errbit takes the project key from `Authorization: Bearer ...` (it also reads
+    `X-Airbrake-Token` and `?key=`; the header keeps the key out of the address and the access
+    logs, decision 11), answers `201` and keeps the notice as sent; an unknown key is `422`.
+    Exceptionless answers a taken batch with `202` and an unknown key with `401`, after which the
+    SDK drops its queue and waits. What was wrong were the read-back calls of the tests: Errbit
+    takes a user's token as the `auth_token` parameter, not as an `X-Auth-Token` header, and the
+    Exceptionless test now signs in (`/api/v2/auth/login`) instead of asking for a stored token.

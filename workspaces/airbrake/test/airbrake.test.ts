@@ -12,6 +12,7 @@ import {
   defineNamespace,
   DeveloperError,
   ErrorDef,
+  logger,
   provider,
   testResets,
   tracing,
@@ -302,10 +303,10 @@ describe('the notices of Airbrake', () => {
   });
 });
 
-// Runs against a real Errbit (or Airbrake) when ERROR_AIRBRAKE_HOST, ERROR_AIRBRAKE_PROJECT_ID
-// and ERROR_AIRBRAKE_PROJECT_KEY are set, and reads the notice back as a problem of the app
-// through the API of Errbit with the token of one of its users, ERROR_AIRBRAKE_ERRBIT_TOKEN (a key
-// of the tests only); skipped otherwise.
+// Runs against a real Errbit when ERROR_AIRBRAKE_HOST, ERROR_AIRBRAKE_PROJECT_ID and
+// ERROR_AIRBRAKE_PROJECT_KEY are set, and reads the notice back as a problem of the app through
+// the API of Errbit with the token of one of its users, ERROR_AIRBRAKE_ERRBIT_TOKEN (a key of the
+// tests only); skipped otherwise. The ly-errbit container of leyyo/docker-compose gives all four.
 const live = testTool.envOf('ERROR_AIRBRAKE');
 const liveHost = live['host'];
 const liveKey = live['projectKey'];
@@ -315,9 +316,10 @@ const liveToken = live['errbitToken'];
 async function liveProblemsOf(marker: string): Promise<Record<string, unknown>[]> {
   const until = Date.now() + 30_000;
   for (;;) {
-    const response = await fetch(`${liveHost ?? ''}/api/v1/problems.json`, {
-      headers: { 'X-Auth-Token': liveToken ?? '' },
-    });
+    // Errbit takes the token of a user as the `auth_token` parameter only (a header is refused).
+    const response = await fetch(
+      `${liveHost ?? ''}/api/v1/problems.json?auth_token=${encodeURIComponent(liveToken ?? '')}`,
+    );
     assert.equal(response.status, 200, await response.clone().text());
     const problems = (await response.json()) as Record<string, unknown>[];
     const found = problems.filter((p) => String(p['message']).includes(marker));
@@ -362,6 +364,37 @@ describe.skipIf(liveHost === undefined || liveKey === undefined || liveToken ===
       const text = JSON.stringify(problem);
       assert.equal(text.includes('tok-99812'), false, text);
       assert.ok(text.includes('[Redacted]'), text);
+    });
+
+    test('[error-t57] a key Errbit does not know is refused by it (422): logged, never thrown, and no problem shows', async () => {
+      if (provider.find(FetchProvider) === undefined) {
+        FetchProvider.create().client({ timeoutMs: 10_000 }).attach();
+      }
+      config.load({
+        sources: [
+          testTool.source({ ERROR_AIRBRAKE_HOST: liveHost, ERROR_AIRBRAKE_PROJECT_ID: '1' }),
+        ],
+      });
+      host = new AirbrakeHost();
+      host.open(host.optionsOf(`unknown-${randomUUID()}`));
+      const lines = logger.$testCapture();
+      const marker = randomUUID().replaceAll('-', '');
+      const failure = (): BaseError =>
+        new BaseError('Ledger {{ledgerId}} sync failed', { ledgerId: marker, $status: 503 });
+      assert.equal(errorReports.report(failure(), 503), true);
+      await flushed();
+      const warning = lines.find((l) => l.message === 'an error report was not taken by Airbrake');
+      assert.ok(warning !== undefined, JSON.stringify(lines.map((l) => l.message)));
+      assert.ok(JSON.stringify(warning).includes('422'), JSON.stringify(warning));
+      // The same notice with the key of the app is taken, so the refusal was the key's.
+      await host.stop();
+      host = new AirbrakeHost();
+      host.open(host.optionsOf(liveKey ?? ''));
+      assert.equal(errorReports.report(failure(), 503), true);
+      await flushed();
+      const problems = await liveProblemsOf(marker);
+      assert.equal(problems.length, 1);
+      testMatch.like(problems[0], { notices_count: 1 });
     });
   },
 );

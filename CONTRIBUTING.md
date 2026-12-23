@@ -48,9 +48,11 @@ strictness, no `any`, standard TC39 decorators, `@leyyo/core` imported first. FQ
 - A driver is tested through its SDK with a transport of the test that keeps what would be sent;
   no test reaches the network, except a test against a real server, which runs only when its
   `<DRIVER>_*` keys are set (`testTool.envOf`) and is skipped otherwise: `@leyyo/error-elastic`
-  against the `ly-apm-server` and `ly-elasticsearch` containers of leyyo/docker-compose;
-  `@leyyo/error-airbrake` (an Errbit) and `@leyyo/error-exceptionless` (a self-hosted server) have
-  no container there yet.
+  against the `ly-apm-server` and `ly-elasticsearch` containers of leyyo/docker-compose,
+  `@leyyo/error-airbrake` against `ly-errbit` (with `ly-mongo`), `@leyyo/error-exceptionless`
+  against `ly-exceptionless`. The keys of each are in the README of leyyo/docker-compose's
+  `test-containers`; `ly-errbit` and `ly-exceptionless` are amd64 images, so start one at a time
+  and stop it after its tests.
 
 ## Before committing
 

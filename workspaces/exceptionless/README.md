@@ -107,8 +107,11 @@ An API key shorter than 10 characters is refused at start
 A fake Exceptionless server on a local HTTP server (`vitestKit.useHttpServer` of `@leyyo/test`)
 keeps the batches and answers `202`; the SDK reaches it with its own submission client.
 
-One test runs against a real server when `ERROR_EXCEPTIONLESS_SERVER_URL`,
-`ERROR_EXCEPTIONLESS_API_KEY` and `ERROR_EXCEPTIONLESS_USER_TOKEN` (a key of the tests only: the
-token of a user of the server, to read the event back) are set, and is skipped otherwise
-(error-t53). leyyo/docker-compose has no Exceptionless container yet, so this test has not run
-against a server.
+Two tests run against a real server when `ERROR_EXCEPTIONLESS_SERVER_URL`,
+`ERROR_EXCEPTIONLESS_API_KEY`, `ERROR_EXCEPTIONLESS_USER_EMAIL` and
+`ERROR_EXCEPTIONLESS_USER_PASSWORD` (keys of the tests only: the sign-in of a user of the server,
+to read the event back; the server gives a new token at every sign-in) are set, and are skipped
+otherwise: a reported error shows, masked, as an error event with its type, level, status and
+params (error-t53), and a key the server does not know is refused with `401`, which is logged and
+never thrown (error-t58). The `ly-exceptionless` container of leyyo/docker-compose gives the keys
+(its README, `exceptionless`); both passed against it on 2026-12-23 (Exceptionless 8.10.3).
