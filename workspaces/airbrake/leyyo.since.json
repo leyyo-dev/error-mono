@@ -1,0 +1,8 @@
+{
+  "leyyo.error.airbrake.AirbrakeConfig": "2.0.0",
+  "leyyo.error.airbrake.AirbrakeConfig.environment": "2.0.0",
+  "leyyo.error.airbrake.AirbrakeConfig.host": "2.0.0",
+  "leyyo.error.airbrake.AirbrakeConfig.insecure": "2.0.0",
+  "leyyo.error.airbrake.AirbrakeConfig.projectId": "2.0.0",
+  "leyyo.error.airbrake.AirbrakeConfig.projectKey": "2.0.0"
+}

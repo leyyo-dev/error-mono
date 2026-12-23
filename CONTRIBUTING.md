@@ -29,7 +29,7 @@ strictness, no `any`, standard TC39 decorators, `@leyyo/core` imported first. FQ
 - A driver is an `ErrorReportTarget` (`name`, `send`, `flush`, `close`) and a host that extends
   `ErrorReportHost`; it takes the masked `ErrorReport` as it is and never reads the call, the
   error or its params again. `send` never throws and never waits.
-- A driver's SDK is its own dependency and is loaded on the first start with `await import(...)`
+- A driver's SDK (when it has one: design decisions 9 and 10) is its own dependency and is loaded on the first start with `await import(...)`
   (types with `import type`), only when its key is set. The SDK is never initialized globally: no
   integrations, no handlers of the process, nothing it instruments on its own.
 - A driver's keys are `ERROR_{DRIVER}_*` (`ERROR_SENTRY_DSN`), the driver's prefix under the area,
@@ -48,7 +48,9 @@ strictness, no `any`, standard TC39 decorators, `@leyyo/core` imported first. FQ
 - A driver is tested through its SDK with a transport of the test that keeps what would be sent;
   no test reaches the network, except a test against a real server, which runs only when its
   `<DRIVER>_*` keys are set (`testTool.envOf`) and is skipped otherwise: `@leyyo/error-elastic`
-  against the `ly-apm-server` and `ly-elasticsearch` containers of leyyo/docker-compose.
+  against the `ly-apm-server` and `ly-elasticsearch` containers of leyyo/docker-compose;
+  `@leyyo/error-airbrake` (an Errbit) and `@leyyo/error-exceptionless` (a self-hosted server) have
+  no container there yet.
 
 ## Before committing
 

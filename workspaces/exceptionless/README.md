@@ -1,0 +1,114 @@
+<!-- prettier-ignore-start -->
+<!-- banner:start -->
+```text
+ ░███████ ░██░████░██░████░███████ ░██░████
+░██    ░██░███    ░███   ░██    ░██░███
+░█████████░██     ░██    ░██    ░██░██
+░██       ░██     ░██    ░██    ░██░██
+ ░███████ ░██     ░██     ░███████ ░██
+
+                                                  ░██   ░██                    ░██
+                                                  ░██                          ░██
+ ░███████░██    ░██░███████  ░███████ ░████████░████████░██ ░███████ ░████████ ░██ ░███████  ░███████░███████
+░██    ░██░██  ░██░██    ░██░██    ░██░██    ░██  ░██   ░██░██    ░██░██    ░██░██░██    ░██░██     ░██
+░█████████ ░█████ ░██       ░█████████░██    ░██  ░██   ░██░██    ░██░██    ░██░██░█████████ ░███████░███████
+░██       ░██  ░██░██    ░██░██       ░███   ░██  ░██   ░██░██    ░██░██    ░██░██░██              ░██     ░██
+ ░███████░██    ░██░███████  ░███████ ░██░█████    ░████░██ ░███████ ░██    ░██░██ ░███████  ░███████░███████
+                                      ░██
+                                      ░██
+```
+<!-- banner:end -->
+<!-- prettier-ignore-end -->
+
+🟩 leyyo
+🟩 errors
+🟩 exceptionless
+🟩 error-tracking
+🟩 experimental
+
+🟦 typescript
+
+🟥 x-be-component
+🟥 x-mr-child
+
+Stability: experimental — 0.x, no stability promise yet.
+
+# @leyyo/error-exceptionless
+
+Reporting the errors of a Leyyo service to Exceptionless, or to a self-hosted Exceptionless
+server; not the error classes, which live in `@leyyo/core`. The Exceptionless target of
+`@leyyo/error`: the errors a service reports (every error answered with 5xx, every developer
+error, the others its rules choose) go as error events, masked, with the call's trace and context.
+Which errors go, the rules, the hub and the flush at the stop are those of `@leyyo/error`.
+
+## Setup
+
+```ts
+import { Container } from '@leyyo/core';
+import { ExceptionlessHost } from '@leyyo/error-exceptionless';
+
+const container = new Container({ classes: [ExceptionlessHost /* , HttpServerHost, ... */] });
+```
+
+`ExceptionlessHost` extends `ErrorReportHost`. With `ERROR_EXCEPTIONLESS_API_KEY` set it loads
+`@exceptionless/node` (`await import`) and gives `errorReports` a target (error-t49); without it
+nothing goes and the SDK is never loaded (error-t48). Its stop is the one of `ErrorReportHost`, so
+the events left are sent once, within `ERROR_FLUSH_TIMEOUT_MS` (error-t52).
+
+The client is the SDK's plain `ExceptionlessClient`, one of its own, not the `Exceptionless`
+instance with the plugins of Node.js. So it adds no handlers of the process (error-t49), reads
+nothing of the machine, the modules or the requests, and writes no `.exceptionless` folder: the
+uncaught errors are the core's to hand over, and what goes is the masked report (error-t50).
+
+- The SDK sends the events in batches of 50, every 10 seconds; a flush and the stop send those left
+  at once, batch after batch (error-t52).
+- A batch the server refuses is logged as a warning, never thrown; the SDK keeps its events and
+  waits by itself before its next try, and the next flush sends them (error-t52).
+- The SDK's duplicate check is off: it holds a repeated error back for 30 seconds to send it once
+  with a count, while the reports are already bounded by `ERROR_MAX_PER_SECOND` and a flush has
+  to send all of them.
+- The project's settings on the server (the event types it excludes) come with the answers of the
+  batches; no timer asks for them.
+- Each request has a time limit of 10 seconds; the SDK sets none.
+
+## The events
+
+| Field                                        | Value                                                                                                                     |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `type`                                       | `error`                                                                                                                   |
+| `message`, `data.@error.message`             | the message filled with the masked params                                                                                 |
+| `data.@error.type`                           | the error's FQN                                                                                                           |
+| `data.@error.stack_trace`                    | the frames of the stack (`stackFrames` of `@leyyo/error`): `declaring_type`, `name`, `file_name`, `line_number`, `column` |
+| `tags`                                       | the environment (`ERROR_EXCEPTIONLESS_ENVIRONMENT`, or `DEPLOY_ENV`); `developer-error` for a developer error (error-t51) |
+| `data.@level`                                | `error` for a 5xx or a developer error, `warn` otherwise (error-t51)                                                      |
+| `data.@version`                              | the service's version                                                                                                     |
+| `data.@environment`                          | `machine_name` (the pod), `runtime_version`                                                                               |
+| `data.service`, `data.error_status`          | the service's name, the status of the answer                                                                              |
+| `data.correlation_id`, `trace_id`, `span_id` | the call's correlation id, trace and span                                                                                 |
+| `data.ctx_kind`, `data.leyyo_answered_as`    | the kind of the call's context; the FQN of the error the call was answered with                                           |
+| `data.params`, `data.items`, `data.call`     | the params (masked), the items of a `MultipleError`, the call fields                                                      |
+| `reference_id`                               | made by the SDK                                                                                                           |
+
+## Settings
+
+| Key                                   | Default                              | Meaning                                                                               |
+| ------------------------------------- | ------------------------------------ | ------------------------------------------------------------------------------------- |
+| `ERROR_EXCEPTIONLESS_API_KEY`         |                                      | the API key of the project; a secret; without it nothing goes (error-t48)             |
+| `ERROR_EXCEPTIONLESS_SERVER_URL`      | `https://collector.exceptionless.io` | the address the events go to; the address of a self-hosted server (error-t47)         |
+| `ERROR_EXCEPTIONLESS_ENVIRONMENT`     | `DEPLOY_ENV`                         | the environment of the events, one of their tags                                      |
+| `ERROR_EXCEPTIONLESS_INSECURE_REASON` |                                      | the exception from the transport policy for a plain `http://` server URL off loopback |
+
+An API key shorter than 10 characters is refused at start
+(`leyyo.error.exceptionless.short-api-key`): the SDK would drop every event without a word. A plain
+`http://` address off loopback is refused at start too (`leyyo.core.transport.refused`, error-t48).
+
+## Tests
+
+A fake Exceptionless server on a local HTTP server (`vitestKit.useHttpServer` of `@leyyo/test`)
+keeps the batches and answers `202`; the SDK reaches it with its own submission client.
+
+One test runs against a real server when `ERROR_EXCEPTIONLESS_SERVER_URL`,
+`ERROR_EXCEPTIONLESS_API_KEY` and `ERROR_EXCEPTIONLESS_USER_TOKEN` (a key of the tests only: the
+token of a user of the server, to read the event back) are set, and is skipped otherwise
+(error-t53). leyyo/docker-compose has no Exceptionless container yet, so this test has not run
+against a server.

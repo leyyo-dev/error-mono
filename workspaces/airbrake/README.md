@@ -1,0 +1,105 @@
+<!-- prettier-ignore-start -->
+<!-- banner:start -->
+```text
+ ░███████ ░██░████░██░████░███████ ░██░████
+░██    ░██░███    ░███   ░██    ░██░███
+░█████████░██     ░██    ░██    ░██░██
+░██       ░██     ░██    ░██    ░██░██
+ ░███████ ░██     ░██     ░███████ ░██
+
+          ░██        ░██                        ░██
+                     ░██                        ░██
+ ░██████  ░██░██░████░████████ ░██░████░██████  ░██    ░██░███████
+      ░██ ░██░███    ░██    ░██░███         ░██ ░██   ░██░██    ░██
+ ░███████ ░██░██     ░██    ░██░██     ░███████ ░███████ ░█████████
+░██   ░██ ░██░██     ░███   ░██░██    ░██   ░██ ░██   ░██░██
+ ░█████░██░██░██     ░██░█████ ░██     ░█████░██░██    ░██░███████
+```
+<!-- banner:end -->
+<!-- prettier-ignore-end -->
+
+🟩 leyyo
+🟩 errors
+🟩 airbrake
+🟩 errbit
+🟩 error-tracking
+🟩 experimental
+
+🟦 typescript
+
+🟥 x-be-component
+🟥 x-mr-child
+
+Stability: experimental — 0.x, no stability promise yet.
+
+# @leyyo/error-airbrake
+
+Reporting the errors of a Leyyo service to Airbrake, or to a self-hosted Errbit, which takes the
+same API; not the error classes, which live in `@leyyo/core`. The Airbrake target of
+`@leyyo/error`: the errors a service reports (every error answered with 5xx, every developer
+error, the others its rules choose) go as notices, masked, with the call's trace and context.
+Which errors go, the rules, the hub and the flush at the stop are those of `@leyyo/error`.
+
+## Setup
+
+```ts
+import { Container } from '@leyyo/core';
+import { AirbrakeHost } from '@leyyo/error-airbrake';
+import { FetchProvider } from '@leyyo/http-fetch';
+
+FetchProvider.create().attach(); // any http-client provider of @leyyo/http
+const container = new Container({ classes: [AirbrakeHost /* , HttpServerHost, ... */] });
+```
+
+`AirbrakeHost` extends `ErrorReportHost`. With `ERROR_AIRBRAKE_PROJECT_KEY` set it gives
+`errorReports` a target that sends every report to the notice API (`POST
+/api/v3/projects/{id}/notices`, one JSON notice a report) through `HttpClient` of `@leyyo/http`
+(error-t42, error-t43); without it nothing goes (error-t41). Its stop is the one of
+`ErrorReportHost`, so the reports under way are flushed once, within `ERROR_FLUSH_TIMEOUT_MS`
+(error-t45).
+
+Not the notifier (`@airbrake/node`): each `Notifier` adds handlers of the process
+(`uncaughtException` and `unhandledRejection`, which end the process, and `beforeExit`) and asks
+Airbrake for a remote config; the uncaught errors are the core's to hand over, and a target only
+sends the masked reports. Each report is one request in the background with a signal of its own
+(the call whose error it reports has ended); a notice the server refuses is logged as a warning,
+never thrown (error-t45). The project key goes in the `Authorization` header, never in the address
+(error-t43).
+
+## The notices
+
+| Field                           | Value                                                                                                                                                                     |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `errors[0].type` / `.message`   | the error's FQN / the message filled with the masked params                                                                                                               |
+| `errors[0].backtrace`           | the frames of the stack (`stackFrames` of `@leyyo/error`): `file`, `line`, `column`, `function`                                                                           |
+| `context.environment`           | `ERROR_AIRBRAKE_ENVIRONMENT`, or `DEPLOY_ENV`                                                                                                                             |
+| `context.severity`              | `error` for a 5xx or a developer error, `warning` otherwise (error-t44)                                                                                                   |
+| `context.component` / `version` | the service's name / version                                                                                                                                              |
+| `context.hostname`              | the pod                                                                                                                                                                   |
+| `context.notifier`              | `leyyo`, with the service's version                                                                                                                                       |
+| `environment`                   | `error_status`, `correlation_id`, `trace_id`, `span_id`, `ctx_kind`, `leyyo_developer_error`, `leyyo_answered_as`, `call` (the call fields), `items` of a `MultipleError` |
+| `params`                        | the params of the error, masked                                                                                                                                           |
+| `session`                       | empty: a report carries no session                                                                                                                                        |
+
+## Settings
+
+| Key                              | Default                   | Meaning                                                                                                    |
+| -------------------------------- | ------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `ERROR_AIRBRAKE_PROJECT_KEY`     |                           | the key of the project (the API key of the app in Errbit); a secret; without it nothing goes (error-t41)   |
+| `ERROR_AIRBRAKE_PROJECT_ID`      |                           | the id of the project, a part of the notice address; required with a key (error-t41); any id for an Errbit |
+| `ERROR_AIRBRAKE_HOST`            | `https://api.airbrake.io` | the address the notices go to; the address of an Errbit (error-t40)                                        |
+| `ERROR_AIRBRAKE_ENVIRONMENT`     | `DEPLOY_ENV`              | the environment of the notices                                                                             |
+| `ERROR_AIRBRAKE_INSECURE_REASON` |                           | the exception from the transport policy for a plain `http://` host off loopback                            |
+
+A plain `http://` host off loopback is refused at start (`leyyo.core.transport.refused`,
+error-t41).
+
+## Tests
+
+A fake notice API on a local HTTP server (`vitestKit.useHttpServer` of `@leyyo/test`) keeps the
+requests and answers `201`; the fetch provider of `@leyyo/http-fetch` reaches it.
+
+One test runs against a real Errbit when `ERROR_AIRBRAKE_HOST`, `ERROR_AIRBRAKE_PROJECT_ID`,
+`ERROR_AIRBRAKE_PROJECT_KEY` and `ERROR_AIRBRAKE_ERRBIT_TOKEN` (a key of the tests only: the token
+of an Errbit user, to read the problem back) are set, and is skipped otherwise (error-t46).
+leyyo/docker-compose has no Errbit container yet, so this test has not run against a server.

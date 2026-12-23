@@ -6,16 +6,17 @@ platform. Not the error classes: those are in `@leyyo/core`. Decided 2026-12-16.
 
 ## Packages
 
-| Folder               | Package                | What it has                                                                         |
-| -------------------- | ---------------------- | ----------------------------------------------------------------------------------- |
-| `workspaces/base`    | `@leyyo/error`         | `errorReports`, `ErrorReportTarget`, `ErrorReportHost`                              |
-| `workspaces/sentry`  | `@leyyo/error-sentry`  | `SentryTarget`, `SentryHost`, `SentryConfig` (`@sentry/node`, lazy)                 |
-| `workspaces/elastic` | `@leyyo/error-elastic` | `ElasticTarget`, `ElasticHost`, `ElasticConfig` (the intake API over `@leyyo/http`) |
+| Folder                     | Package                      | What it has                                                                                                   |
+| -------------------------- | ---------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `workspaces/base`          | `@leyyo/error`               | `errorReports`, `ErrorReportTarget`, `ErrorReportHost`                                                        |
+| `workspaces/sentry`        | `@leyyo/error-sentry`        | `SentryTarget`, `SentryHost`, `SentryConfig` (`@sentry/node`, lazy)                                           |
+| `workspaces/elastic`       | `@leyyo/error-elastic`       | `ElasticTarget`, `ElasticHost`, `ElasticConfig` (the intake API over `@leyyo/http`)                           |
+| `workspaces/airbrake`      | `@leyyo/error-airbrake`      | `AirbrakeTarget`, `AirbrakeHost`, `AirbrakeConfig` (the notice API over `@leyyo/http`; Errbit takes the same) |
+| `workspaces/exceptionless` | `@leyyo/error-exceptionless` | `ExceptionlessTarget`, `ExceptionlessHost`, `ExceptionlessConfig` (`@exceptionless/node`, lazy)               |
 
-The next drivers (Rollbar, Bugsnag, Honeybadger, Airbrake, Raygun, AppSignal, Azure Application
-Insights, Google Cloud Error Reporting, Exceptionless) are `error-1` to `error-10` of `docs/todo.md`
-in leyyo/common-mono; most wait for an account, Airbrake (a local Errbit) and Exceptionless (its
-self-hosted image) do not.
+The next drivers (Rollbar, Bugsnag, Honeybadger, Raygun, AppSignal, Azure Application Insights,
+Google Cloud Error Reporting) are `error-1` to `error-9` of `docs/todo.md` in leyyo/common-mono;
+each waits for an account.
 
 ## Decisions
 
@@ -77,3 +78,17 @@ self-hosted image) do not.
     the call it is made in, and the call whose error is reported has ended, so the request would
     be canceled. The frames of the stack come from `stackFrames` of `@leyyo/error`, shared by such
     drivers.
+11. **Airbrake goes over its notice API** (error-4, 2026-12-23), by decision 10: every `Notifier`
+    of `@airbrake/node` adds handlers of the process (`uncaughtException` and
+    `unhandledRejection`, which end the process, and `beforeExit`) and asks Airbrake for a remote
+    config, with no option to leave them out. The driver posts one notice a report to
+    `/api/v3/projects/{id}/notices`, the project key in the `Authorization` header and never in the
+    address; a self-hosted Errbit takes the same API (`ERROR_AIRBRAKE_HOST`).
+12. **Exceptionless goes through its SDK, without the Node.js plugins** (error-10, 2026-12-23), by
+    decision 9: the driver makes a plain `ExceptionlessClient` of `@exceptionless/node` instead of
+    starting the `Exceptionless` instance, whose plugins add handlers of the process, read the
+    machine, the modules and the requests and write a `.exceptionless` folder. The event is built
+    from the masked report. The SDK batches (50 events, every 10 seconds) and waits by itself
+    after a refusal; a flush sends the queue at once, batch after batch. Its duplicate check is
+    off (it holds a repeated error back for 30 seconds, which a flush could not send), and its
+    requests get a time limit, which the SDK lacks.

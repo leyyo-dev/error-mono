@@ -1,0 +1,7 @@
+{
+  "leyyo.error.exceptionless.ExceptionlessConfig": "2.0.0",
+  "leyyo.error.exceptionless.ExceptionlessConfig.apiKey": "2.0.0",
+  "leyyo.error.exceptionless.ExceptionlessConfig.environment": "2.0.0",
+  "leyyo.error.exceptionless.ExceptionlessConfig.insecure": "2.0.0",
+  "leyyo.error.exceptionless.ExceptionlessConfig.serverUrl": "2.0.0"
+}

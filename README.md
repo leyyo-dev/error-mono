@@ -34,10 +34,13 @@ This repository reports errors to outside trackers. The error classes (`BaseErro
 
 Workspaces (each versions on its own):
 
-| Folder              | Package               | What it has                                                                                                                                                    |
-| ------------------- | --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `workspaces/base`   | `@leyyo/error`        | `errorReports`: every 5xx and developer error, others chosen by FQN (also over the hub), masked, with the call context; `ErrorReportTarget`, `ErrorReportHost` |
-| `workspaces/sentry` | `@leyyo/error-sentry` | `SentryHost`, `SentryTarget`: the reports as Sentry events, `@sentry/node` loaded on first use                                                                 |
+| Folder                     | Package                      | What it has                                                                                                                                                    |
+| -------------------------- | ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `workspaces/base`          | `@leyyo/error`               | `errorReports`: every 5xx and developer error, others chosen by FQN (also over the hub), masked, with the call context; `ErrorReportTarget`, `ErrorReportHost` |
+| `workspaces/sentry`        | `@leyyo/error-sentry`        | `SentryHost`, `SentryTarget`: the reports as Sentry events, `@sentry/node` loaded on first use                                                                 |
+| `workspaces/elastic`       | `@leyyo/error-elastic`       | `ElasticHost`, `ElasticTarget`: the reports as Elastic APM errors, through the intake API of the APM Server                                                    |
+| `workspaces/airbrake`      | `@leyyo/error-airbrake`      | `AirbrakeHost`, `AirbrakeTarget`: the reports as notices of Airbrake or a self-hosted Errbit, through the notice API                                           |
+| `workspaces/exceptionless` | `@leyyo/error-exceptionless` | `ExceptionlessHost`, `ExceptionlessTarget`: the reports as error events of Exceptionless or a self-hosted server, `@exceptionless/node` loaded on first use    |
 
 The decisions are in `docs/design.md`; the next drivers and the open work are in `docs/todo.md` of
 leyyo/common-mono (`error-*`).
