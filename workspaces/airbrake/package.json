@@ -1,6 +1,6 @@
 {
   "name": "@leyyo/error-airbrake",
-  "version": "2.0.1",
+  "version": "2.0.2",
   "description": "Error reports of the Leyyo platform to Airbrake or a self-hosted Errbit: the masked reports of @leyyo/error as notices, through the notice API, without the notifier",
   "keywords": [
     "leyyo",

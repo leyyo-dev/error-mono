@@ -1,6 +1,6 @@
 {
   "name": "@leyyo/error-exceptionless",
-  "version": "2.0.1",
+  "version": "2.0.2",
   "description": "The Exceptionless driver of the Leyyo error reporting: the masked reports of @leyyo/error as error events of Exceptionless or a self-hosted server, @exceptionless/node loaded on first use",
   "keywords": [
     "leyyo",

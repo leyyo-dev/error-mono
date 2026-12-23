@@ -352,6 +352,11 @@ describe.skipIf(
     liveEmail === undefined ||
     livePassword === undefined,
 )('a real Exceptionless server', { timeout: 60_000 }, () => {
+  vitestKit.useRealRun({
+    package: '@leyyo/error-exceptionless',
+    target: 'Exceptionless (exceptionless/app:latest)',
+    kind: 'container',
+  });
   test('[error-t53] a reported error is taken by the server and shows, masked, as an error event', async () => {
     config.load({
       sources: [

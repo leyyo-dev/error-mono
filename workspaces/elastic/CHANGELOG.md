@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.0.3 (2026-12-23)
+
+tests: suites against real servers record their run with vitestKit.useRealRun (site-33)
+
 ## 2.0.2 (2026-12-18)
 
 error-elastic: live test against APM Server and Elasticsearch (error-7)

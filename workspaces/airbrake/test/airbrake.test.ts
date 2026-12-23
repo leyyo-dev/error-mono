@@ -334,6 +334,11 @@ describe.skipIf(liveHost === undefined || liveKey === undefined || liveToken ===
   'a real Errbit',
   { timeout: 60_000 },
   () => {
+    vitestKit.useRealRun({
+      package: '@leyyo/error-airbrake',
+      target: 'Errbit (errbit/errbit:latest)',
+      kind: 'container',
+    });
     test('[error-t46] a reported error is taken by Errbit and shows, masked, as a problem of the app', async () => {
       if (provider.find(FetchProvider) === undefined) {
         FetchProvider.create().client({ timeoutMs: 10_000 }).attach();

@@ -319,6 +319,12 @@ describe.skipIf(liveUrl === undefined || liveSearchUrl === undefined)(
   'a real APM Server',
   { timeout: 60_000 },
   () => {
+    vitestKit.useRealRun({
+      package: '@leyyo/error-elastic',
+      target:
+        'Elastic APM Server 9.1.5 with Elasticsearch 9.1.5 (docker.elastic.co/apm/apm-server:9.1.5, elasticsearch:9.1.5)',
+      kind: 'container',
+    });
     test('[error-t39] a reported error is taken by the APM Server and lands, masked, in Elasticsearch', async () => {
       if (provider.find(FetchProvider) === undefined) {
         FetchProvider.create().client({ timeoutMs: 10_000 }).attach();

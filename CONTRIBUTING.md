@@ -53,6 +53,10 @@ strictness, no `any`, standard TC39 decorators, `@leyyo/core` imported first. FQ
   against `ly-exceptionless`. The keys of each are in the README of leyyo/docker-compose's
   `test-containers`; `ly-errbit` and `ly-exceptionless` are amd64 images, so start one at a time
   and stop it after its tests.
+- A suite against a real server names what it runs against with `vitestKit.useRealRun(...)` of
+  `@leyyo/test`. A full run with the server keys and `LEYYO_REAL_RUNS=1`
+  (`LEYYO_REAL_RUNS=1 npm test`) records it in `docs/real-runs.json`; never record with a filter
+  (`-t`, one file), and never write a line by hand.
 
 ## Before committing
 
