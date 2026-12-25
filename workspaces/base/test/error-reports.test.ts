@@ -2,7 +2,9 @@ import { afterEach, describe, test, vi } from 'vitest';
 import { strict as assert } from 'node:assert';
 import {
   $leyyoUncaughtHandler,
+  asl,
   BaseError,
+  callDeadline,
   compileHandler,
   config,
   Container,
@@ -165,6 +167,33 @@ describe('the config and the host', () => {
 });
 
 describe('the errors reported', () => {
+  test('[error-t74] the report of a call past its deadline is sent without that deadline', () => {
+    open();
+    let left: number | undefined = -1;
+    let correlationId: string | undefined;
+    host?.use({
+      name: 'http',
+      send: (report) => {
+        left = callDeadline.remainingMs;
+        correlationId = report.correlationId;
+      },
+      flush: () => Promise.resolve(true),
+      close: () => Promise.resolve(true),
+    });
+    asl.run(
+      'http',
+      () => {
+        callDeadline.set(0);
+        assert.equal(callDeadline.remainingMs, 0);
+        assert.equal(errorReports.report(new BaseError('late', { $status: 503 })), true);
+      },
+      { correlationId: 'corr-late' },
+    );
+    assert.equal(left, undefined);
+    // What the report says about the call is read before.
+    assert.equal(correlationId, 'corr-late');
+  });
+
   test('[error-t12] a 4xx goes only when the rules choose its name; the most specific name decides', async () => {
     open();
     await invoke('locked');

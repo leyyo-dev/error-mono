@@ -1,6 +1,6 @@
 {
   "name": "@leyyo/error",
-  "version": "2.0.1",
+  "version": "2.0.2",
   "description": "Error reporting of the Leyyo platform: chosen errors of the calls go, masked, with the call context, to a replaceable target (an outside tracker or an error server); not the error classes, which live in @leyyo/core",
   "keywords": [
     "leyyo",

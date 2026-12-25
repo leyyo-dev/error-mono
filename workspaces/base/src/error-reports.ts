@@ -217,7 +217,11 @@ class ErrorReportsImpl implements ErrorReports {
       { name, status, isServerError, isDeveloperError },
       mapped,
     );
-    target.send(report);
+    // In a context of its own: the call has ended, perhaps because its deadline passed, and a
+    // request made in it would take that deadline over and never be sent.
+    asl.run('error-report', () => {
+      target.send(report);
+    });
     return true;
   }
 
