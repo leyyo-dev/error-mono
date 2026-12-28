@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.0.5 (2026-12-28)
+
+an error report tells the call the error was created in, also when another call or none reports it (common-2287)
+
 ## 2.0.4 (2026-12-28)
 
 leyyo build and leyyo extract in place of the build chain and leyyo gen (cli-1087)

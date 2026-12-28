@@ -194,6 +194,36 @@ describe('the errors reported', () => {
     assert.equal(correlationId, 'corr-late');
   });
 
+  test('[error-t75] an error reported from another call, or outside one, tells the call it was created in', () => {
+    open();
+    const reports: ErrorReport[] = [];
+    host?.use({
+      name: 'http',
+      send: (report) => reports.push(report),
+      flush: () => Promise.resolve(true),
+      close: () => Promise.resolve(true),
+    });
+    const make = () =>
+      asl.run('http', () => new BaseError('kept', { $status: 503 }), { correlationId: 'corr-1' });
+    errorReports.report(make());
+    asl.run(
+      'event',
+      () => {
+        errorReports.report(make());
+        errorReports.report(new BaseError('own', { $status: 503 }));
+      },
+      { correlationId: 'corr-2' },
+    );
+    assert.deepEqual(
+      reports.map((r) => [r.correlationId, r.contextKind]),
+      [
+        ['corr-1', 'http'],
+        ['corr-1', 'http'],
+        ['corr-2', 'event'],
+      ],
+    );
+  });
+
   test('[error-t12] a 4xx goes only when the rules choose its name; the most specific name decides', async () => {
     open();
     await invoke('locked');

@@ -5,6 +5,7 @@ import {
   CommonConfig,
   config,
   DeveloperError,
+  errorOrigin,
   errorReportHook,
   getFqn,
   logger,
@@ -14,6 +15,7 @@ import {
   tracing,
   type ErrorReportEvent,
   type ErrorReportListener,
+  type LogContext,
 } from '@leyyo/core';
 import { ErrorReportsConfig } from './config/error-reports.config.ts';
 import type { ErrorReport, ErrorReportTarget } from './error-report-target.ts';
@@ -255,9 +257,10 @@ class ErrorReportsImpl implements ErrorReports {
     kind: Pick<ErrorReport, 'name' | 'status' | 'isServerError' | 'isDeveloperError'>,
     mapped: object | undefined,
   ): ErrorReport {
-    const ids = tracing.activeIds();
-    const correlationId = asl.correlationId;
-    const contextKind = asl.kind;
+    const origin = this._originElsewhere(error);
+    const ids = origin ?? tracing.activeIds();
+    const correlationId = origin === undefined ? asl.correlationId : origin.correlationId;
+    const contextKind = origin === undefined ? asl.kind : origin.kind;
     const stack = this._framesOf((thrown as { stack?: unknown }).stack);
     let message: string;
     let params: Readonly<Record<string, unknown>> = {};
@@ -292,11 +295,29 @@ class ErrorReportsImpl implements ErrorReports {
       pod: systemInfo.instance,
       environment: config.isLoaded ? config.get(CommonConfig).deployEnv : 'development',
       ...(correlationId === undefined ? {} : { correlationId }),
-      ...(ids === undefined ? {} : { traceId: ids.traceId, spanId: ids.spanId }),
+      ...(ids?.traceId === undefined ? {} : { traceId: ids.traceId }),
+      ...(ids?.spanId === undefined ? {} : { spanId: ids.spanId }),
       ...(contextKind === undefined ? {} : { contextKind }),
-      attributes: callAttributes.read(),
+      // The route and the caller of the reporting call say nothing about the call it came from.
+      attributes: origin === undefined ? callAttributes.read() : {},
       at: new Date().toISOString(),
     };
+  }
+
+  /**
+   * The ids of the call the error was created in, when that is another flow than the reporting
+   * one: an error kept and reported later, or reported outside a call.
+   */
+  private _originElsewhere(error: BaseError | undefined): LogContext | undefined {
+    const origin = errorOrigin.find(error);
+    if (
+      origin === undefined ||
+      (asl.isActive &&
+        (origin.contextId === asl.contextId || origin.correlationId === asl.correlationId))
+    ) {
+      return undefined;
+    }
+    return origin;
   }
 
   /** The `    at ...` lines of a stack; the lines before them hold the message unmasked. */

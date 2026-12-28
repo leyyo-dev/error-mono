@@ -1,6 +1,6 @@
 {
   "name": "@leyyo/error-sentry",
-  "version": "2.0.2",
+  "version": "2.0.3",
   "description": "The Sentry driver of the Leyyo error reporting: the reports of @leyyo/error as Sentry events, @sentry/node loaded on first use",
   "keywords": [
     "leyyo",
@@ -57,11 +57,11 @@
     "x:type": "tsc --noEmit"
   },
   "peerDependencies": {
-    "@leyyo/core": "^2.0.321",
+    "@leyyo/core": "^2.0.323",
     "@leyyo/error": "^2.0.0"
   },
   "devDependencies": {
-    "@leyyo/core": "^2.0.321",
+    "@leyyo/core": "^2.0.323",
     "@leyyo/error": "*"
   },
   "dependencies": {

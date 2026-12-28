@@ -40,7 +40,10 @@ export interface ErrorReport {
   readonly pod: string;
   /** `DEPLOY_ENV`. */
   readonly environment: string;
-  /** The correlation id of the call. */
+  /**
+   * The correlation id of the call the error was created in (`errorOrigin` of the core), also when
+   * it is reported from another call.
+   */
   readonly correlationId?: string;
   /** The trace and span of the call, when a tracer is plugged in (`@leyyo/app-otel`). */
   readonly traceId?: string;
@@ -49,7 +52,8 @@ export interface ErrorReport {
   readonly contextKind?: string;
   /**
    * The call fields under their OpenTelemetry names (`callAttributes`): the route, the method, the
-   * caller where the platform names it; personal data never.
+   * caller where the platform names it; personal data never. Empty when the error was created in
+   * another call than the reporting one.
    */
   readonly attributes: Readonly<Record<string, CallAttributeValue>>;
   /**

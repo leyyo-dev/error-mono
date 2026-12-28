@@ -41,7 +41,9 @@ A report holds the error's FQN, its params masked as a log line masks them (`@Pi
 PII keys of the logger), its message filled with the masked params, the frames of its stack, the
 call's context (correlation id, trace and span, the call fields under their OpenTelemetry names: the
 route, the caller where the platform names it; personal data not) and the service, version, pod and
-environment (error-t18).
+environment (error-t18). An error reported from another call than the one it was created in, or
+outside any call, tells the correlation id, trace and kind of its own call (`errorOrigin` of the
+core) and leaves the call fields out (error-t75).
 
 ## Setup
 
