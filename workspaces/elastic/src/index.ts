@@ -1,4 +1,4 @@
-import './guard.ts';
+import './leyyo/guard.ts';
 
 export { ElasticConfig } from './config/elastic.config.ts';
 export { ElasticHost } from './elastic.host.ts';

@@ -1,4 +1,5 @@
 import { Config, Field, Secret, TransportInsecureConfig } from '@leyyo/core';
+import { FQN } from '../leyyo/namespace.ts';
 
 /**
  * The Exceptionless target of the error reports (`@leyyo/error`), read from
@@ -6,7 +7,7 @@ import { Config, Field, Secret, TransportInsecureConfig } from '@leyyo/core';
  * `BROKER_KAFKA_*`. A self-hosted server takes the same events: its address goes into
  * `ERROR_EXCEPTIONLESS_SERVER_URL`. Without an API key nothing goes to Exceptionless.
  */
-@Config('leyyo.error.exceptionless.ExceptionlessConfig', { prefix: 'ERROR_EXCEPTIONLESS' })
+@Config(FQN, { prefix: 'ERROR_EXCEPTIONLESS' })
 export class ExceptionlessConfig {
   /**
    * `ERROR_EXCEPTIONLESS_API_KEY`: the API key of the project, sent as `Authorization: Bearer

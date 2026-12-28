@@ -1,11 +1,12 @@
 import { Config, Field } from '@leyyo/core';
+import { FQN } from '../leyyo/namespace.ts';
 
 /**
  * Which errors a service reports to its error tracker beside the mandatory ones (every error
  * answered with 5xx and every developer error), read from `ERROR_*`. The same for every
  * target: Sentry (`SentryTarget` of `@leyyo/error-sentry`) or another error server.
  */
-@Config('leyyo.error.ErrorReportsConfig', { prefix: 'ERROR' })
+@Config(FQN, { prefix: 'ERROR' })
 export class ErrorReportsConfig {
   /**
    * `ERROR_INCLUDE`: the names of the other errors to report, separated by `;`: an FQN (or

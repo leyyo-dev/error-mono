@@ -17,8 +17,9 @@ import {
 } from '@leyyo/core';
 import { ErrorReportsConfig } from './config/error-reports.config.ts';
 import type { ErrorReport, ErrorReportTarget } from './error-report-target.ts';
+import { FQN } from './leyyo/namespace.ts';
 
-const log = logger.named('leyyo.error.ErrorReports');
+const log = logger.named(FQN.of('ErrorReports'));
 
 /**
  * The names of the errors reported beside the mandatory ones (`ERROR_INCLUDE`,

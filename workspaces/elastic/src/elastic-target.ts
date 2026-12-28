@@ -2,8 +2,9 @@ import { randomBytes } from 'node:crypto';
 import { logger, systemInfo, type TransportInsecure } from '@leyyo/core';
 import { stackFrames, type ErrorReport, type ErrorReportTarget } from '@leyyo/error';
 import { HttpClient } from '@leyyo/http';
+import { FQN } from './leyyo/namespace.ts';
 
-const log = logger.named('leyyo.error.elastic.ElasticTarget');
+const log = logger.named(FQN.of('ElasticTarget'));
 
 /** The path of the intake API of the APM Server (version 2). */
 const INTAKE_PATH = 'intake/v2/events';

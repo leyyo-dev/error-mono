@@ -1,4 +1,5 @@
 import { Alias, Config, Field, Secret, TransportInsecureConfig } from '@leyyo/core';
+import { FQN } from '../leyyo/namespace.ts';
 
 /**
  * The Elastic APM target of the error reports (`@leyyo/error`), read from `ERROR_ELASTIC_*`: the
@@ -7,7 +8,7 @@ import { Alias, Config, Field, Secret, TransportInsecureConfig } from '@leyyo/co
  * `ELASTIC_APM_ENVIRONMENT`); the secret token and the API key do not, since a secret never moves
  * through an alias. Without a server URL nothing goes to Elastic.
  */
-@Config('leyyo.error.elastic.ElasticConfig', { prefix: 'ERROR_ELASTIC' })
+@Config(FQN, { prefix: 'ERROR_ELASTIC' })
 export class ElasticConfig {
   /**
    * `ERROR_ELASTIC_SERVER_URL` (or `ELASTIC_APM_SERVER_URL`): the address of the APM Server

@@ -1,4 +1,5 @@
 import { Alias, Config, Field, Secret, TransportInsecureConfig } from '@leyyo/core';
+import { FQN } from '../leyyo/namespace.ts';
 
 /**
  * The Sentry target of the error reports (`@leyyo/error`), read from `ERROR_SENTRY_*`: the driver
@@ -6,7 +7,7 @@ import { Alias, Config, Field, Secret, TransportInsecureConfig } from '@leyyo/co
  * release also take the names the Sentry SDKs read (`SENTRY_ENVIRONMENT`, `SENTRY_RELEASE`); the DSN
  * does not, since a secret never moves through an alias. Without a DSN nothing goes to Sentry.
  */
-@Config('leyyo.error.sentry.SentryConfig', { prefix: 'ERROR_SENTRY' })
+@Config(FQN, { prefix: 'ERROR_SENTRY' })
 export class SentryConfig {
   /**
    * `ERROR_SENTRY_DSN`: the project's address with its key; without it `SentryHost` sends nothing and

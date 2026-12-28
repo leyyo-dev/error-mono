@@ -13,8 +13,9 @@ import {
   type ErrorReportTarget,
   type StackFrame,
 } from '@leyyo/error';
+import { FQN } from './leyyo/namespace.ts';
 
-const log = logger.named('leyyo.error.exceptionless.ExceptionlessTarget');
+const log = logger.named(FQN.of('ExceptionlessTarget'));
 
 /** The time one request to the server may take; the SDK sets none. */
 const SEND_TIMEOUT_MS = 10_000;

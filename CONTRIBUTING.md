@@ -34,7 +34,7 @@ strictness, no `any`, standard TC39 decorators, `@leyyo/core` imported first. FQ
   integrations, no handlers of the process, nothing it instruments on its own.
 - A driver's keys are `ERROR_{DRIVER}_*` (`ERROR_SENTRY_DSN`), the driver's prefix under the area,
   like `BROKER_KAFKA_*`; the SDK's own names may be aliases, never for a secret.
-- Every package registers itself with `packageGuard` in `src/guard.ts`, the first import of its
+- Every package registers itself with `packageGuard` in `src/leyyo/guard.ts`, the first import of its
   `index.ts`.
 
 ## Tests

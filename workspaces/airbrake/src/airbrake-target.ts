@@ -1,8 +1,9 @@
 import { logger, systemInfo, type TransportInsecure } from '@leyyo/core';
 import { stackFrames, type ErrorReport, type ErrorReportTarget } from '@leyyo/error';
 import { HttpClient } from '@leyyo/http';
+import { FQN } from './leyyo/namespace.ts';
 
-const log = logger.named('leyyo.error.airbrake.AirbrakeTarget');
+const log = logger.named(FQN.of('AirbrakeTarget'));
 
 /** The time one send may take. */
 const SEND_TIMEOUT_MS = 10_000;

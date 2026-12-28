@@ -1,4 +1,5 @@
 import { Config, Field, Secret, TransportInsecureConfig } from '@leyyo/core';
+import { FQN } from '../leyyo/namespace.ts';
 
 /**
  * The Airbrake target of the error reports (`@leyyo/error`), read from `ERROR_AIRBRAKE_*`: the
@@ -6,7 +7,7 @@ import { Config, Field, Secret, TransportInsecureConfig } from '@leyyo/core';
  * takes the same notice API: its address goes into `ERROR_AIRBRAKE_HOST`, the API key of its app
  * into `ERROR_AIRBRAKE_PROJECT_KEY`. Without a project key nothing goes to Airbrake.
  */
-@Config('leyyo.error.airbrake.AirbrakeConfig', { prefix: 'ERROR_AIRBRAKE' })
+@Config(FQN, { prefix: 'ERROR_AIRBRAKE' })
 export class AirbrakeConfig {
   /**
    * `ERROR_AIRBRAKE_HOST`: the address the notices go to; Airbrake's own

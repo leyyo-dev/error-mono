@@ -1,4 +1,4 @@
-import './guard.ts';
+import './leyyo/guard.ts';
 
 export { ErrorReportsConfig } from './config/error-reports.config.ts';
 export { ErrorReportHost } from './error-report.host.ts';
