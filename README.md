@@ -16,6 +16,8 @@
 <!-- banner:end -->
 <!-- prettier-ignore-end -->
 
+_Adapters that mask selected application errors and report them to error trackers._
+
 🟩 leyyo
 🟩 monorepo
 🟩 errors
